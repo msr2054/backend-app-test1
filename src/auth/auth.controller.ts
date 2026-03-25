@@ -8,7 +8,7 @@ import {
 } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { RegisterDto } from './dto/registerUser.dto';
-import { LoginDto } from './dto/login.dto'; // ✅ ADD
+import { LoginDto } from './dto/login.dto';
 import { AuthGuard } from './auth.guard';
 import { UserService } from 'src/user/user.service';
 
@@ -20,19 +20,34 @@ export class AuthController {
   ) {}
 
   @Post('register')
-  async register(@Body() registerUserDto: RegisterDto) {
-    return await this.authService.registerUser(registerUserDto);
+  async register(@Body() registerUserDto: RegisterDto, @Request() req) {
+    const correlationId = req.correlationId;
+
+    console.log(`[${correlationId}] Register API hit`);
+
+    return await this.authService.registerUser(
+      registerUserDto,
+      correlationId,
+    );
   }
 
   // ✅ LOGIN API
   @Post('login')
-  async login(@Body() loginDto: LoginDto) {
-    return await this.authService.login(loginDto);
+  async login(@Body() loginDto: LoginDto, @Request() req) {
+    const correlationId = req.correlationId;
+
+    console.log(`[${correlationId}] Login API hit`);
+
+    return await this.authService.login(loginDto, correlationId);
   }
 
   @UseGuards(AuthGuard)
   @Get('profile')
   async getProfile(@Request() req) {
+    const correlationId = req.correlationId;
+
+    console.log(`[${correlationId}] Profile API hit`);
+
     const userId = req.user.sub;
 
     const user = await this.userService.getUserById(Number(userId));

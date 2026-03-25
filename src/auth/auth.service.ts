@@ -13,12 +13,12 @@ export class AuthService {
     private readonly jwtService: JwtService,
   ) {}
 
-  async registerUser(registerUserDto: RegisterDto) {
+  async registerUser(registerUserDto: RegisterDto, correlationId?: string) {
     const saltRounds = 10;
 
     const hash = await bcrypt.hash(registerUserDto.password, saltRounds);
 
-    console.log('👉 DTO ROLE:', registerUserDto.role);
+    console.log(`[${correlationId}] 👉 DTO ROLE:`, registerUserDto.role);
 
     const user = await this.userService.createUser({
       fname: registerUserDto.fname,
@@ -28,11 +28,11 @@ export class AuthService {
       role: registerUserDto.role || Role.Student,
     });
 
-    console.log('👉 SAVED USER ROLE:', user.role);
+    console.log(`[${correlationId}] 👉 SAVED USER ROLE:`, user.role);
 
     const payload = { sub: user.id, role: user.role };
 
-    console.log('👉 JWT PAYLOAD:', payload);
+    console.log(`[${correlationId}] 👉 JWT PAYLOAD:`, payload);
 
     const token = await this.jwtService.signAsync(payload);
 
@@ -40,21 +40,27 @@ export class AuthService {
   }
 
   // ✅ LOGIN METHOD
-  async login(loginDto: LoginDto) {
+  async login(loginDto: LoginDto, correlationId?: string) {
+
+    console.log(`[${correlationId}] Login started`);
 
     const user = await this.userService.getUserByEmail(loginDto.email);
 
     if (!user) {
+      console.log(`[${correlationId}] User not found`);
       throw new UnauthorizedException('Invalid credentials');
     }
 
     const isMatch = await bcrypt.compare(loginDto.password, user.password);
 
     if (!isMatch) {
+      console.log(`[${correlationId}] Password mismatch`);
       throw new UnauthorizedException('Invalid credentials');
     }
 
     const payload = { sub: user.id, role: user.role };
+
+    console.log(`[${correlationId}] Token generating`);
 
     const token = await this.jwtService.signAsync(payload);
 
